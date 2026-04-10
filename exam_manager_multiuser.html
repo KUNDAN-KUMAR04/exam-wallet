@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamVault - Multi-User Exam Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-light: #3b82f6;
+            --secondary: #7c3aed;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ============ AUTH SCREEN ============ */
+        .auth-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 9999;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .auth-screen.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .auth-container {
+            background: var(--bg-primary);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .auth-header p {
+            color: var(--text-secondary);
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        .auth-tab.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-color: transparent;
+        }
+
+        .auth-tab:hover {
+            border-color: var(--primary);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: var(--bg-primary);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* ============ MAIN APP ============ */
+        .app-screen {
+            display: none;
+        }
+
+        .app-screen.active {
+            display: block;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--bg-primary);
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .user-info {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .user-email {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .btn-logout {
+            background: var(--danger);
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-logout:hover {
+            background: #dc2626;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+        }
+
+        .card {
+            background: var(--bg-primary);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+
+        .card-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: var(--bg-primary);
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: var(--bg-primary);
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .exams-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .exam-card {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            border-left: 4px solid var(--primary);
+            animation: slideUp 0.5s ease backwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .exam-card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-4px);
+        }
+
+        .exam-card.upcoming {
+            border-left-color: var(--success);
+        }
+
+        .exam-card.pending {
+            border-left-color: var(--warning);
+        }
+
+        .exam-card.applied {
+            border-left-color: var(--primary);
+        }
+
+        .exam-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .exam-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .exam-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .exam-body {
+            padding: 16px;
+        }
+
+        .exam-detail {
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exam-detail-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .exam-detail-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .exam-actions {
+            display: flex;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            margin-top: 12px;
+        }
+
+        .exam-actions button {
+            flex: 1;
+            padding: 8px;
+            font-size: 0.85rem;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+            padding: 8px 12px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            float: right;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            border: none;
+            background: none;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stats-box {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .stats-label {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--border);
+            background: var(--bg-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid var(--warning);
+        }
+
+        .reminder-time {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .reminder-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .credential-display {
+            background: var(--bg-secondary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            word-break: break-all;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .credential-display:hover {
+            background: var(--border);
+        }
+
+        .url-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .url-link:hover {
+            text-decoration: underline;
+        }
+
+        .copied {
+            position: relative;
+        }
+
+        .copied::after {
+            content: "Copied!";
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--success);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            animation: popUp 0.5s ease forwards;
+        }
+
+        @keyframes popUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .user-list {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .user-item {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-item:last-child {
+            border-bottom: none;
+        }
+
+        .user-item-info {
+            flex: 1;
+        }
+
+        .user-item-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-item-contact {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .user-item-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-tiny {
+            padding: 6px 10px;
+            font-size: 0.75rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-switch {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-switch:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .exams-container {
+                grid-template-columns: 1fr;
+            }
+
+            .user-menu {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .user-info {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ============ AUTH SCREEN ============ -->
+    <div class="auth-screen active" id="authScreen">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1>📚 ExamVault</h1>
+                <p>Multi-User Exam Management</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthMode('login')">Login</button>
+                <button class="auth-tab" onclick="switchAuthMode('signup')">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form active" id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="loginEmail">📧 Email</label>
+                    <input type="email" id="loginEmail" required placeholder="your@email.com">
+                    <div class="error-message" id="loginEmailError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPhone">📱 Phone Number</label>
+                    <input type="tel" id="loginPhone" required placeholder="10-digit number">
+                    <div class="error-message" id="loginPhoneError"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">🚀 Login</button>
+            </form>
+
+            <!-- Signup Form -->
+            <form class="auth-form" id="signupForm" onsubmit="handleSignup(event)">
+                <div class="form-group">
+                    <label for="signupName">👤 Full Name</label>
+                    <input type="text" id="signupName" required placeholder="Your name">
+                </div>
+
+                <div class="form-group">
+                    <label for="signupEmail">📧 Email</label>
+                    <input type="email" id="signupEmail" required placeholder="your@email.com">
+                    <div class="error-message" id="signupEmailError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupPhone">📱 Phone Number</label>
+                    <input type="tel" id="signupPhone" required placeholder="10-digit number">
+                    <div class="error-message" id="signupPhoneError"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">✨ Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ MAIN APP ============ -->
+    <div class="app-screen" id="appScreen">
+        <div class="container">
+            <header>
+                <h1>📚 ExamVault</h1>
+                <div class="user-menu">
+                    <div class="user-info">
+                        <div class="user-name" id="currentUserName">User</div>
+                        <div class="user-email" id="currentUserEmail">email@example.com</div>
+                    </div>
+                    <div class="user-avatar" id="userAvatarLetter">U</div>
+                    <button class="btn-logout" onclick="logout()">Logout</button>
+                </div>
+            </header>
+
+            <div class="main-content">
+                <!-- Main Content Area -->
+                <div>
+                    <!-- Add Exam Form -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">➕</div>
+                            Add New Exam
+                        </div>
+                        <form id="addExamForm">
+                            <div class="form-group">
+                                <label for="examName">Exam Name *</label>
+                                <input type="text" id="examName" required placeholder="e.g., GATE 2024, UPSC IAS">
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="examDate">Exam Date *</label>
+                                    <input type="date" id="examDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="status">Status *</label>
+                                    <select id="status" required>
+                                        <option value="applied">Applied</option>
+                                        <option value="pending">Pending Application</option>
+                                        <option value="upcoming">Upcoming</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="lastAppDate">Last Application Date</label>
+                                    <input type="date" id="lastAppDate">
+                                </div>
+                                <div class="form-group">
+                                    <label for="correctionWindow">Correction Window Closes</label>
+                                    <input type="date" id="correctionWindow">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="userId">User ID / Roll No.</label>
+                                    <input type="text" id="userId" placeholder="Your registration ID">
+                                </div>
+                                <div class="form-group">
+                                    <label for="userPassword">Password</label>
+                                    <input type="password" id="userPassword" placeholder="Password/PIN">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="examUrl">Application URL</label>
+                                <input type="url" id="examUrl" placeholder="https://example.com/apply">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="notes">Notes</label>
+                                <textarea id="notes" placeholder="Additional details, exam syllabus, preparation tips..."></textarea>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="reminderDays">Reminder (days before exam)</label>
+                                    <input type="number" id="reminderDays" min="0" max="365" value="7" placeholder="7">
+                                </div>
+                                <div class="form-group">
+                                    <label for="examFee">Exam Fee</label>
+                                    <input type="number" id="examFee" min="0" step="0.01" placeholder="0.00">
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">✨ Add Exam to Vault</button>
+                        </form>
+                    </div>
+
+                    <!-- Filter Section -->
+                    <div style="margin-top: 30px;">
+                        <div class="filter-group">
+                            <button class="filter-btn active" onclick="filterExams('all')">All Exams</button>
+                            <button class="filter-btn" onclick="filterExams('applied')">Applied</button>
+                            <button class="filter-btn" onclick="filterExams('pending')">Pending</button>
+                            <button class="filter-btn" onclick="filterExams('upcoming')">Upcoming</button>
+                        </div>
+                    </div>
+
+                    <!-- Exams List -->
+                    <div id="examsList" class="exams-container">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📋</div>
+                            <h3>No Exams Yet</h3>
+                            <p>Add your first exam to get started!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <!-- Stats -->
+                    <div class="stats-box">
+                        <div class="stats-number" id="totalExams">0</div>
+                        <div class="stats-label">Total Exams</div>
+                    </div>
+
+                    <div class="stats-box">
+                        <div class="stats-number" id="appliedCount">0</div>
+                        <div class="stats-label">Applied</div>
+                    </div>
+
+                    <div class="stats-box">
+                        <div class="stats-number" id="pendingCount">0</div>
+                        <div class="stats-label">Pending</div>
+                    </div>
+
+                    <div class="stats-box">
+                        <div class="stats-number" id="upcomingCount">0</div>
+                        <div class="stats-label">Upcoming</div>
+                    </div>
+
+                    <!-- Other Users -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">👥</div>
+                            Other Users
+                        </div>
+                        <div id="otherUsersSection">
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">No other users yet</p>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming Reminders -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">🔔</div>
+                            Next Reminders
+                        </div>
+                        <div id="remindersSection">
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">No reminders set</p>
+                        </div>
+                    </div>
+
+                    <!-- Export/Import Section -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">💾</div>
+                            Data Management
+                        </div>
+                        <button class="btn btn-secondary" onclick="exportUserData()" style="width: 100%; margin-bottom: 10px;">
+                            📥 Export My Data
+                        </button>
+                        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()" style="width: 100%;">
+                            📤 Import Data
+                        </button>
+                        <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importUserData(event)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeEditModal()">✕</button>
+            <div class="modal-header">Edit Exam Details</div>
+            <form id="editExamForm">
+                <input type="hidden" id="editExamId">
+                
+                <div class="form-group">
+                    <label for="editExamName">Exam Name</label>
+                    <input type="text" id="editExamName" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editExamDate">Exam Date</label>
+                        <input type="date" id="editExamDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editStatus">Status</label>
+                        <select id="editStatus" required>
+                            <option value="applied">Applied</option>
+                            <option value="pending">Pending</option>
+                            <option value="upcoming">Upcoming</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editLastAppDate">Last Application Date</label>
+                        <input type="date" id="editLastAppDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="editCorrectionWindow">Correction Window</label>
+                        <input type="date" id="editCorrectionWindow">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editUserId">User ID</label>
+                        <input type="text" id="editUserId">
+                    </div>
+                    <div class="form-group">
+                        <label for="editUserPassword">Password</label>
+                        <input type="password" id="editUserPassword">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="editExamUrl">Application URL</label>
+                    <input type="url" id="editExamUrl">
+                </div>
+
+                <div class="form-group">
+                    <label for="editNotes">Notes</label>
+                    <textarea id="editNotes"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editReminderDays">Reminder (days)</label>
+                        <input type="number" id="editReminderDays" min="0" max="365" value="7">
+                    </div>
+                    <div class="form-group">
+                        <label for="editExamFee">Exam Fee</label>
+                        <input type="number" id="editExamFee" min="0" step="0.01">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeViewModal()">✕</button>
+            <div id="viewModalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============ DATA MANAGEMENT ============
+        const USERS_KEY = 'examVaultUsers';
+        const CURRENT_USER_KEY = 'examVaultCurrentUser';
+
+        let currentUser = null;
+
+        // ============ UTILITY FUNCTIONS ============
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, var(--success), #059669);
+                color: white;
+                padding: 16px 24px;
+                border-radius: 8px;
+                box-shadow: var(--shadow-lg);
+                z-index: 2000;
+                animation: slideDown 0.3s ease;
+                font-weight: 600;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text);
+            event.target.classList.add('copied');
+            setTimeout(() => event.target.classList.remove('copied'), 2000);
+        }
+
+        // ============ USER MANAGEMENT ============
+        function getAllUsers() {
+            const data = localStorage.getItem(USERS_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveAllUsers(users) {
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        }
+
+        function getUserByEmail(email) {
+            const users = getAllUsers();
+            return users.find(u => u.email.toLowerCase() === email.toLowerCase());
+        }
+
+        function validateEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        function validatePhone(phone) {
+            const phoneRegex = /^\d{10}$/;
+            return phoneRegex.test(phone.replace(/\D/g, ''));
+        }
+
+        function switchAuthMode(mode) {
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            if (mode === 'login') {
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.getElementById('signupForm').classList.add('active');
+            }
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('signupName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const phone = document.getElementById('signupPhone').value.trim();
+
+            // Clear previous errors
+            document.getElementById('signupEmailError').classList.remove('show');
+            document.getElementById('signupPhoneError').classList.remove('show');
+
+            let hasError = false;
+
+            if (!validateEmail(email)) {
+                document.getElementById('signupEmailError').textContent = 'Please enter a valid email';
+                document.getElementById('signupEmailError').classList.add('show');
+                hasError = true;
+            }
+
+            if (!validatePhone(phone)) {
+                document.getElementById('signupPhoneError').textContent = 'Please enter a valid 10-digit phone number';
+                document.getElementById('signupPhoneError').classList.add('show');
+                hasError = true;
+            }
+
+            if (getUserByEmail(email)) {
+                document.getElementById('signupEmailError').textContent = 'This email is already registered';
+                document.getElementById('signupEmailError').classList.add('show');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            const newUser = {
+                id: generateId(),
+                name: name,
+                email: email,
+                phone: phone,
+                createdAt: new Date().toISOString(),
+                exams: []
+            };
+
+            const users = getAllUsers();
+            users.push(newUser);
+            saveAllUsers(users);
+
+            currentUser = newUser;
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
+            
+            showNotification('Account created successfully!');
+            showApp();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value.trim();
+            const phone = document.getElementById('loginPhone').value.trim();
+
+            // Clear previous errors
+            document.getElementById('loginEmailError').classList.remove('show');
+            document.getElementById('loginPhoneError').classList.remove('show');
+
+            let hasError = false;
+
+            if (!validateEmail(email)) {
+                document.getElementById('loginEmailError').textContent = 'Please enter a valid email';
+                document.getElementById('loginEmailError').classList.add('show');
+                hasError = true;
+            }
+
+            if (!validatePhone(phone)) {
+                document.getElementById('loginPhoneError').textContent = 'Please enter a valid 10-digit phone number';
+                document.getElementById('loginPhoneError').classList.add('show');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            const user = getAllUsers().find(u => 
+                u.email.toLowerCase() === email.toLowerCase() && 
+                u.phone.replace(/\D/g, '') === phone.replace(/\D/g, '')
+            );
+
+            if (!user) {
+                document.getElementById('loginEmailError').textContent = 'Invalid email or phone number';
+                document.getElementById('loginEmailError').classList.add('show');
+                return;
+            }
+
+            currentUser = user;
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+            
+            showNotification('Logged in successfully!');
+            showApp();
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                currentUser = null;
+                localStorage.removeItem(CURRENT_USER_KEY);
+                document.getElementById('addExamForm').reset();
+                showAuth();
+            }
+        }
+
+        function showAuth() {
+            document.getElementById('authScreen').classList.add('active');
+            document.getElementById('appScreen').classList.remove('active');
+        }
+
+        function showApp() {
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('appScreen').classList.add('active');
+            updateCurrentUserUI();
+            renderExams();
+            updateStats();
+            updateReminders();
+            updateOtherUsers();
+        }
+
+        function updateCurrentUserUI() {
+            document.getElementById('currentUserName').textContent = currentUser.name;
+            document.getElementById('currentUserEmail').textContent = currentUser.email;
+            const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            document.getElementById('userAvatarLetter').textContent = initials || 'U';
+        }
+
+        // ============ EXAM MANAGEMENT ============
+        function loadUserExams() {
+            const users = getAllUsers();
+            const user = users.find(u => u.id === currentUser.id);
+            return user ? user.exams : [];
+        }
+
+        function saveUserExams(exams) {
+            const users = getAllUsers();
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex].exams = exams;
+                saveAllUsers(users);
+                currentUser.exams = exams;
+            }
+            renderExams();
+            updateStats();
+            updateReminders();
+        }
+
+        // Form Handling
+        document.getElementById('addExamForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const exam = {
+                id: generateId(),
+                name: document.getElementById('examName').value,
+                examDate: document.getElementById('examDate').value,
+                status: document.getElementById('status').value,
+                lastAppDate: document.getElementById('lastAppDate').value,
+                correctionWindow: document.getElementById('correctionWindow').value,
+                userId: document.getElementById('userId').value,
+                userPassword: document.getElementById('userPassword').value,
+                examUrl: document.getElementById('examUrl').value,
+                notes: document.getElementById('notes').value,
+                reminderDays: parseInt(document.getElementById('reminderDays').value) || 7,
+                examFee: document.getElementById('examFee').value,
+                createdAt: new Date().toISOString()
+            };
+
+            const exams = loadUserExams();
+            exams.push(exam);
+            saveUserExams(exams);
+
+            document.getElementById('addExamForm').reset();
+            showNotification('Exam added successfully!');
+        });
+
+        document.getElementById('editExamForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const examId = document.getElementById('editExamId').value;
+            const exams = loadUserExams();
+            const examIndex = exams.findIndex(e => e.id === examId);
+
+            if (examIndex !== -1) {
+                exams[examIndex] = {
+                    ...exams[examIndex],
+                    name: document.getElementById('editExamName').value,
+                    examDate: document.getElementById('editExamDate').value,
+                    status: document.getElementById('editStatus').value,
+                    lastAppDate: document.getElementById('editLastAppDate').value,
+                    correctionWindow: document.getElementById('editCorrectionWindow').value,
+                    userId: document.getElementById('editUserId').value,
+                    userPassword: document.getElementById('editUserPassword').value,
+                    examUrl: document.getElementById('editExamUrl').value,
+                    notes: document.getElementById('editNotes').value,
+                    reminderDays: parseInt(document.getElementById('editReminderDays').value) || 7,
+                    examFee: document.getElementById('editExamFee').value,
+                    updatedAt: new Date().toISOString()
+                };
+
+                saveUserExams(exams);
+                closeEditModal();
+                showNotification('Exam updated successfully!');
+            }
+        });
+
+        // Rendering
+        function renderExams() {
+            const exams = loadUserExams();
+            const container = document.getElementById('examsList');
+
+            if (exams.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>No Exams Yet</h3>
+                        <p>Add your first exam to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const currentFilter = document.querySelector('.filter-btn.active')?.textContent.toLowerCase() || 'all';
+            const filtered = currentFilter === 'all' ? exams : exams.filter(e => e.status === currentFilter.replace(' exams', ''));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <div class="empty-state-icon">📭</div>
+                        <h3>No Exams Found</h3>
+                        <p>Try a different filter</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(exam => `
+                <div class="exam-card ${exam.status}">
+                    <div class="exam-header">
+                        <div>
+                            <div class="exam-name">${exam.name}</div>
+                            <div class="exam-status">${exam.status}</div>
+                        </div>
+                    </div>
+                    <div class="exam-body">
+                        <div class="exam-detail">
+                            <span class="exam-detail-label">📅 Exam Date</span>
+                            <span class="exam-detail-value">${formatDate(exam.examDate)}</span>
+                        </div>
+                        ${exam.lastAppDate ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">⏰ Last App Date</span>
+                                <span class="exam-detail-value">${formatDate(exam.lastAppDate)}</span>
+                            </div>
+                        ` : ''}
+                        ${exam.correctionWindow ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">✏️ Correction Till</span>
+                                <span class="exam-detail-value">${formatDate(exam.correctionWindow)}</span>
+                            </div>
+                        ` : ''}
+                        ${exam.examFee ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">💰 Fee</span>
+                                <span class="exam-detail-value">₹${exam.examFee}</span>
+                            </div>
+                        ` : ''}
+                        ${exam.userId ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">👤 User ID</span>
+                                <span class="credential-display" onclick="copyToClipboard('${exam.userId}')">${exam.userId}</span>
+                            </div>
+                        ` : ''}
+                        ${exam.userPassword ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">🔑 Password</span>
+                                <span class="credential-display" onclick="copyToClipboard('${exam.userPassword}')">••••••••</span>
+                            </div>
+                        ` : ''}
+                        ${exam.examUrl ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">🔗 URL</span>
+                                <a href="${exam.examUrl}" target="_blank" class="url-link">Visit Portal</a>
+                            </div>
+                        ` : ''}
+                        ${exam.notes ? `
+                            <div class="exam-detail">
+                                <span class="exam-detail-label">📝 Notes</span>
+                            </div>
+                            <div style="background: var(--bg-secondary); padding: 8px; border-radius: 6px; font-size: 0.9rem; color: var(--text-secondary); margin-top: 8px;">${exam.notes}</div>
+                        ` : ''}
+                        
+                        <div class="exam-actions">
+                            <button class="btn btn-secondary btn-sm" onclick="viewExam('${exam.id}')">👁️ View</button>
+                            <button class="btn btn-secondary btn-sm" onclick="editExam('${exam.id}')">✏️ Edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteExam('${exam.id}')">🗑️ Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editExam(examId) {
+            const exams = loadUserExams();
+            const exam = exams.find(e => e.id === examId);
+
+            if (!exam) return;
+
+            document.getElementById('editExamId').value = exam.id;
+            document.getElementById('editExamName').value = exam.name;
+            document.getElementById('editExamDate').value = exam.examDate;
+            document.getElementById('editStatus').value = exam.status;
+            document.getElementById('editLastAppDate').value = exam.lastAppDate || '';
+            document.getElementById('editCorrectionWindow').value = exam.correctionWindow || '';
+            document.getElementById('editUserId').value = exam.userId || '';
+            document.getElementById('editUserPassword').value = exam.userPassword || '';
+            document.getElementById('editExamUrl').value = exam.examUrl || '';
+            document.getElementById('editNotes').value = exam.notes || '';
+            document.getElementById('editReminderDays').value = exam.reminderDays || 7;
+            document.getElementById('editExamFee').value = exam.examFee || '';
+
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        function viewExam(examId) {
+            const exams = loadUserExams();
+            const exam = exams.find(e => e.id === examId);
+
+            if (!exam) return;
+
+            const daysUntil = Math.ceil((new Date(exam.examDate) - new Date()) / (1000 * 60 * 60 * 24));
+            const daysStatus = daysUntil > 0 ? `${daysUntil} days away` : (daysUntil === 0 ? 'Today!' : 'Exam Over');
+
+            document.getElementById('viewModalContent').innerHTML = `
+                <div class="modal-header">${exam.name}</div>
+                <div style="background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                    <div style="font-size: 1.8rem; font-weight: 700;">${formatDate(exam.examDate)}</div>
+                    <div style="color: rgba(255,255,255,0.9);">${daysStatus}</div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">Status</div>
+                            <div style="font-weight: 600; color: var(--text-primary);">${exam.status}</div>
+                        </div>
+                        <div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">Fee</div>
+                            <div style="font-weight: 600; color: var(--text-primary);">₹${exam.examFee || 'Not specified'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                ${exam.lastAppDate ? `
+                    <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">⏰ Last Application Date</div>
+                        <div style="font-weight: 600;">${formatDate(exam.lastAppDate)}</div>
+                    </div>
+                ` : ''}
+
+                ${exam.correctionWindow ? `
+                    <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">✏️ Correction Window Closes</div>
+                        <div style="font-weight: 600;">${formatDate(exam.correctionWindow)}</div>
+                    </div>
+                ` : ''}
+
+                ${exam.userId ? `
+                    <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">👤 User ID</div>
+                        <div class="credential-display" onclick="copyToClipboard('${exam.userId}')">${exam.userId}</div>
+                    </div>
+                ` : ''}
+
+                ${exam.userPassword ? `
+                    <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">🔑 Password</div>
+                        <div class="credential-display" onclick="copyToClipboard('${exam.userPassword}')">••••••••</div>
+                    </div>
+                ` : ''}
+
+                ${exam.examUrl ? `
+                    <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">🔗 Application Portal</div>
+                        <a href="${exam.examUrl}" target="_blank" class="url-link">Open Portal</a>
+                    </div>
+                ` : ''}
+
+                ${exam.notes ? `
+                    <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 8px;">📝 Notes</div>
+                        <div style="background: var(--bg-secondary); padding: 12px; border-radius: 6px; line-height: 1.6; color: var(--text-primary);">${exam.notes}</div>
+                    </div>
+                ` : ''}
+
+                <div style="padding-top: 20px; display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" style="flex: 1;" onclick="closeViewModal(); editExam('${exam.id}')">✏️ Edit</button>
+                    <button class="btn btn-danger" style="flex: 1;" onclick="deleteExam('${exam.id}'); closeViewModal();">🗑️ Delete</button>
+                </div>
+            `;
+
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        function closeViewModal() {
+            document.getElementById('viewModal').classList.remove('active');
+        }
+
+        function deleteExam(examId) {
+            if (confirm('Are you sure you want to delete this exam?')) {
+                const exams = loadUserExams();
+                const filtered = exams.filter(e => e.id !== examId);
+                saveUserExams(filtered);
+                showNotification('Exam deleted successfully!');
+            }
+        }
+
+        function filterExams(filter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderExams();
+        }
+
+        // Stats Update
+        function updateStats() {
+            const exams = loadUserExams();
+            document.getElementById('totalExams').textContent = exams.length;
+            document.getElementById('appliedCount').textContent = exams.filter(e => e.status === 'applied').length;
+            document.getElementById('pendingCount').textContent = exams.filter(e => e.status === 'pending').length;
+            document.getElementById('upcomingCount').textContent = exams.filter(e => e.status === 'upcoming').length;
+        }
+
+        // Reminders
+        function updateReminders() {
+            const exams = loadUserExams();
+            const now = new Date();
+            
+            const reminders = exams
+                .map(exam => {
+                    const examDate = new Date(exam.examDate);
+                    const reminderDate = new Date(examDate);
+                    reminderDate.setDate(reminderDate.getDate() - exam.reminderDays);
+                    
+                    const daysUntil = Math.ceil((reminderDate - now) / (1000 * 60 * 60 * 24));
+                    
+                    return { exam, daysUntil, reminderDate };
+                })
+                .filter(r => r.daysUntil >= 0 && r.daysUntil <= 30)
+                .sort((a, b) => a.daysUntil - b.daysUntil)
+                .slice(0, 5);
+
+            const container = document.getElementById('remindersSection');
+            
+            if (reminders.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">No upcoming reminders</p>';
+            } else {
+                container.innerHTML = reminders.map(r => `
+                    <div class="reminder-item">
+                        <div>
+                            <div class="reminder-time">${r.daysUntil === 0 ? 'Today' : 'In ' + r.daysUntil + 'd'}</div>
+                            <div class="reminder-text">${r.exam.name}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Other Users
+        function updateOtherUsers() {
+            const allUsers = getAllUsers();
+            const otherUsers = allUsers.filter(u => u.id !== currentUser.id);
+            const container = document.getElementById('otherUsersSection');
+
+            if (otherUsers.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">No other users yet</p>';
+                return;
+            }
+
+            container.innerHTML = otherUsers.map(user => `
+                <div class="user-item">
+                    <div class="user-item-info">
+                        <div class="user-item-name">${user.name}</div>
+                        <div class="user-item-contact">📧 ${user.email}<br>📱 ${user.phone}</div>
+                    </div>
+                    <div class="user-item-actions">
+                        <button class="btn-tiny btn-switch" onclick="switchUser('${user.id}')">Switch</button>
+                        <button class="btn-tiny btn-delete" onclick="deleteUser('${user.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function switchUser(userId) {
+            const users = getAllUsers();
+            const user = users.find(u => u.id === userId);
+            if (user) {
+                currentUser = user;
+                localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+                showNotification(`Switched to ${user.name}`);
+                renderExams();
+                updateStats();
+                updateReminders();
+                updateOtherUsers();
+                updateCurrentUserUI();
+            }
+        }
+
+        function deleteUser(userId) {
+            const users = getAllUsers();
+            const user = users.find(u => u.id === userId);
+            
+            if (confirm(`Delete all data for ${user.name}?`)) {
+                const filtered = users.filter(u => u.id !== userId);
+                saveAllUsers(filtered);
+                updateOtherUsers();
+                showNotification('User deleted successfully!');
+            }
+        }
+
+        // Export/Import
+        function exportUserData() {
+            const exams = loadUserExams();
+            const exportData = {
+                user: {
+                    name: currentUser.name,
+                    email: currentUser.email,
+                    phone: currentUser.phone
+                },
+                exams: exams,
+                exportedAt: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `exam-vault-${currentUser.name.replace(/\s/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            showNotification('Data exported successfully!');
+        }
+
+        function importUserData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.exams)) {
+                        const exams = loadUserExams();
+                        exams.push(...data.exams);
+                        saveUserExams(exams);
+                        showNotification('Data imported successfully!');
+                    }
+                } catch (error) {
+                    showNotification('Invalid file format!');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Modal Close on Background Click
+        document.getElementById('editModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editModal') closeEditModal();
+        });
+
+        document.getElementById('viewModal').addEventListener('click', (e) => {
+            if (e.target.id === 'viewModal') closeViewModal();
+        });
+
+        // ============ INITIALIZATION ============
+        function init() {
+            const savedUser = localStorage.getItem(CURRENT_USER_KEY);
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showApp();
+            } else {
+                showAuth();
+            }
+        }
+
+        // Auto-refresh reminders every minute
+        setInterval(() => {
+            if (currentUser) {
+                updateReminders();
+            }
+        }, 60000);
+
+        init();
+    </script>
+</body>
+</html>
